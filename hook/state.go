@@ -4,24 +4,24 @@ import (
 	"sync"
 )
 
-type StateRef struct {
+type stateRef struct {
 	mu  sync.Mutex
 	val any
 }
 
-type StateRefs struct {
-	refs   []*StateRef
+type stateRefs struct {
+	refs   []*stateRef
 	cursor int
 }
 
-func (s *StateRefs) Reset() {
+func (s *stateRefs) Reset() {
 	s.cursor = 0
 }
 
-func (s *StateRefs) NextRef(init func() any) *StateRef {
+func (s *stateRefs) NextRef(init func() any) *stateRef {
 	if len(s.refs) <= s.cursor {
 		val := init()
-		s.refs = append(s.refs, &StateRef{val: val})
+		s.refs = append(s.refs, &stateRef{val: val})
 	}
 
 	slot := s.refs[s.cursor]

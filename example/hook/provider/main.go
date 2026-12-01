@@ -59,8 +59,7 @@ func run() (err error) {
 					return nil
 				}
 				event := &hook.KeyEvent{
-					Code: key.Code,
-					R:    key.R,
+					Key: key,
 				}
 				hook.DispatchKey(root, event)
 			}
@@ -105,7 +104,7 @@ func app() hook.Component {
 
 func tile() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		theme, ok := hook.Consume(s, themeKey)
+		theme, ok := hook.Resolve(s, themeKey)
 
 		return func(sf *draw.Surface) {
 			if !ok {

@@ -1,6 +1,17 @@
 package hook
 
-import "github.com/mpgasior/tui-toolkit/ansi"
+import (
+	"github.com/mpgasior/tui-toolkit/event"
+)
+
+type KeyEvent struct {
+	event.Key
+	stopped bool
+}
+
+func (ke *KeyEvent) StopPropagation() {
+	ke.stopped = true
+}
 
 type KeyHandler = func(e *KeyEvent)
 
@@ -8,12 +19,17 @@ func OnKey(s *Scope, fn KeyHandler) {
 	s.keyHandlers = append(s.keyHandlers, fn)
 }
 
-type KeyEvent struct {
-	R       rune
-	Code    ansi.Key
-	stopped bool
-}
+func DispatchKey(s *Scope, e *KeyEvent) {
+	for cursor := s.focusMgr.target; cursor != nil; cursor = cursor.parent {
+		if cursor.keyHandlers == nil {
+			continue
+		}
 
-func (ke *KeyEvent) StopPropagation() {
-	ke.stopped = true
+		for _, handler := range cursor.keyHandlers {
+			handler(e)
+			if e.stopped {
+				return
+			}
+		}
+	}
 }

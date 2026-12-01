@@ -1,12 +1,12 @@
 package hook
 
-type EffectRef struct {
+type effectRef struct {
 	started bool
 	cleanup EffectCleanup
 	deps    []any
 }
 
-func (ref *EffectRef) DepChanged(deps []any) bool {
+func (ref *effectRef) DepChanged(deps []any) bool {
 	if len(ref.deps) != len(deps) {
 		return true
 	}
@@ -20,24 +20,24 @@ func (ref *EffectRef) DepChanged(deps []any) bool {
 	return false
 }
 
-func (ref *EffectRef) Cleanup() {
+func (ref *effectRef) Cleanup() {
 	if ref.cleanup != nil {
 		ref.cleanup()
 	}
 }
 
-type EffectRefs struct {
-	refs   []*EffectRef
+type effectRefs struct {
+	refs   []*effectRef
 	cursor int
 }
 
-func (s *EffectRefs) Reset() {
+func (s *effectRefs) Reset() {
 	s.cursor = 0
 }
 
-func (s *EffectRefs) NextRef() *EffectRef {
+func (s *effectRefs) NextRef() *effectRef {
 	if len(s.refs) <= s.cursor {
-		ref := &EffectRef{}
+		ref := &effectRef{}
 		s.refs = append(s.refs, ref)
 	}
 

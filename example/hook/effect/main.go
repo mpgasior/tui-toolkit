@@ -57,8 +57,7 @@ func run() (err error) {
 						return
 					}
 					event := &hook.KeyEvent{
-						Code: key.Code,
-						R:    key.R,
+						Key: key,
 					}
 					keyChan <- event
 				}

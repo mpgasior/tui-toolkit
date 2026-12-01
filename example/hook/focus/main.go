@@ -136,8 +136,7 @@ func run() (err error) {
 					return nil
 				}
 				event := &hook.KeyEvent{
-					Code: key.Code,
-					R:    key.R,
+					Key: key,
 				}
 				hook.DispatchKey(root, event)
 			}

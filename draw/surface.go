@@ -24,6 +24,10 @@ func (sf *Surface) Size() (w, h int) {
 	return sf.Width, sf.Height
 }
 
+func (sf *Surface) Offset() (x, y int) {
+	return sf.dx, sf.dy
+}
+
 func (sf *Surface) Set(x, y int, r rune, s gfx.Style) {
 	if x < 0 || x >= sf.Width || y < 0 || y >= sf.Height {
 		return

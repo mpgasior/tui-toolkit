@@ -4,6 +4,9 @@ import (
 	"context"
 	"slices"
 	"sync"
+
+	"github.com/mpgasior/tui-toolkit/draw"
+	"github.com/mpgasior/tui-toolkit/geom"
 )
 
 type Scope struct {
@@ -11,13 +14,17 @@ type Scope struct {
 	children map[string]*Scope
 	mounted  []string
 
-	focusMgr *FocusManager
+	bounds geom.Rect
 
-	keyHandlers []KeyHandler
+	focusMgr *focusManager
+	hoverMgr *hoverManager
+
+	keyHandlers   []KeyHandler
+	mouseHandlers []MouseHandler
 
 	providerRefs ProviderRefs
-	stateRefs    *StateRefs
-	effectRefs   *EffectRefs
+	stateRefs    *stateRefs
+	effectRefs   *effectRefs
 
 	context context.Context
 	cancel  context.CancelFunc
@@ -33,8 +40,8 @@ func NewScope(parent *Scope) *Scope {
 		children: make(map[string]*Scope),
 
 		providerRefs: ProviderRefs{},
-		stateRefs:    &StateRefs{},
-		effectRefs:   &EffectRefs{},
+		stateRefs:    &stateRefs{},
+		effectRefs:   &effectRefs{},
 
 		context: ctx,
 		cancel:  cancel,
@@ -42,6 +49,7 @@ func NewScope(parent *Scope) *Scope {
 
 	if parent != nil {
 		s.focusMgr = parent.focusMgr
+		s.hoverMgr = parent.hoverMgr
 		s.schedule = parent.schedule
 	}
 
@@ -53,7 +61,15 @@ func (s *Scope) Render(comp Component) RenderFunc {
 	render := comp(s)
 	s.renderEnd()
 
-	return render
+	return func(sf *draw.Surface) {
+		x, y := sf.Offset()
+		s.bounds = geom.Rect{
+			X: x, Y: y,
+			W: sf.Width, H: sf.Height,
+		}
+
+		render(sf)
+	}
 }
 
 func (s *Scope) renderBegin() {
@@ -61,6 +77,7 @@ func (s *Scope) renderBegin() {
 	s.effectRefs.Reset()
 	s.mounted = s.mounted[:0]
 	s.keyHandlers = s.keyHandlers[:0]
+	s.mouseHandlers = s.mouseHandlers[:0]
 }
 
 func (s *Scope) renderEnd() {
@@ -81,7 +98,17 @@ func (s *Scope) Mount(id string, comp Component) RenderFunc {
 
 	s.mounted = append(s.mounted, id)
 
-	return target.Render(comp)
+	render := target.Render(comp)
+
+	return func(sf *draw.Surface) {
+		x, y := sf.Offset()
+		target.bounds = geom.Rect{
+			X: x, Y: y,
+			W: sf.Width, H: sf.Height,
+		}
+
+		render(sf)
+	}
 }
 
 func (s *Scope) Unmount() {
@@ -99,6 +126,10 @@ func (s *Scope) Unmount() {
 
 	if s.focusMgr.IsFocused(s) {
 		s.focusMgr.SetFocus(s.parent)
+	}
+
+	if s.hoverMgr.IsHovered(s) {
+		s.hoverMgr.SetHover(s.parent)
 	}
 
 	s.parent = nil

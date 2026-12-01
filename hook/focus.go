@@ -1,18 +1,18 @@
 package hook
 
-type FocusManager struct {
+type focusManager struct {
 	target *Scope
 }
 
-func (fm *FocusManager) SetFocus(s *Scope) {
+func (fm *focusManager) SetFocus(s *Scope) {
 	fm.target = s
 }
 
-func (fm *FocusManager) IsFocused(s *Scope) bool {
+func (fm *focusManager) IsFocused(s *Scope) bool {
 	return fm.target == s
 }
 
-func (fm *FocusManager) IsInChain(s *Scope) bool {
+func (fm *focusManager) IsInChain(s *Scope) bool {
 	for cursor := fm.target; cursor != nil; cursor = cursor.parent {
 		if cursor == s {
 			return true
