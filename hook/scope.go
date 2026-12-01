@@ -62,6 +62,7 @@ func (s *Scope) Render(comp Component) RenderFunc {
 	s.renderEnd()
 
 	return func(sf *draw.Surface) {
+
 		x, y := sf.Offset()
 		s.bounds = geom.Rect{
 			X: x, Y: y,
@@ -99,16 +100,7 @@ func (s *Scope) Mount(id string, comp Component) RenderFunc {
 	s.mounted = append(s.mounted, id)
 
 	render := target.Render(comp)
-
-	return func(sf *draw.Surface) {
-		x, y := sf.Offset()
-		target.bounds = geom.Rect{
-			X: x, Y: y,
-			W: sf.Width, H: sf.Height,
-		}
-
-		render(sf)
-	}
+	return render
 }
 
 func (s *Scope) Unmount() {
