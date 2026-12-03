@@ -30,7 +30,7 @@ type EffectCleanup = func()
 type EffectFunc func() EffectCleanup
 
 func Effect(s *Scope, fn EffectFunc, deps ...any) {
-	ref := Ref(s, func() *effectRef {
+	ref := RefFn(s, func() *effectRef {
 		return &effectRef{}
 	})
 

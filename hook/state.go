@@ -22,7 +22,7 @@ func State[T any](s *Scope, init T) (state T, setState func(SetStateFunc[T])) {
 }
 
 func StateFn[T any](s *Scope, init func() T) (state T, setState func(SetStateFunc[T])) {
-	ref := Ref(s, func() *stateRef {
+	ref := RefFn(s, func() *stateRef {
 		val := init()
 		return &stateRef{val: val}
 	})
