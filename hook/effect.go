@@ -26,32 +26,13 @@ func (ref *effectRef) Cleanup() {
 	}
 }
 
-type effectRefs struct {
-	refs   []*effectRef
-	cursor int
-}
-
-func (s *effectRefs) Reset() {
-	s.cursor = 0
-}
-
-func (s *effectRefs) NextRef() *effectRef {
-	if len(s.refs) <= s.cursor {
-		ref := &effectRef{}
-		s.refs = append(s.refs, ref)
-	}
-
-	slot := s.refs[s.cursor]
-	s.cursor += 1
-
-	return slot
-}
-
 type EffectCleanup = func()
 type EffectFunc func() EffectCleanup
 
 func Effect(s *Scope, fn EffectFunc, deps ...any) {
-	ref := s.effectRefs.NextRef()
+	ref := Ref(s, func() *effectRef {
+		return &effectRef{}
+	})
 
 	if ref.started && !ref.DepChanged(deps) {
 		return

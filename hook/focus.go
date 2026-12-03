@@ -1,19 +1,19 @@
 package hook
 
-type focusManager struct {
+type focusState struct {
 	target *Scope
 }
 
-func (fm *focusManager) SetFocus(s *Scope) {
-	fm.target = s
+func (fs *focusState) SetFocus(s *Scope) {
+	fs.target = s
 }
 
-func (fm *focusManager) IsFocused(s *Scope) bool {
-	return fm.target == s
+func (fs *focusState) IsFocused(s *Scope) bool {
+	return fs.target == s
 }
 
-func (fm *focusManager) IsInChain(s *Scope) bool {
-	for cursor := fm.target; cursor != nil; cursor = cursor.parent {
+func (fs *focusState) IsInChain(s *Scope) bool {
+	for cursor := fs.target; cursor != nil; cursor = cursor.parent {
 		if cursor == s {
 			return true
 		}
@@ -22,13 +22,19 @@ func (fm *focusManager) IsInChain(s *Scope) bool {
 	return false
 }
 
+var focusContext = CreateContext[*focusState](&focusState{})
+
+func useFocus(s *Scope) *focusState {
+	return UseContext(s, focusContext)
+}
+
 func Focus(s *Scope) (focused bool, setFocus func()) {
-	focused = s.focusMgr.IsFocused(s)
+	state := useFocus(s)
 	setFocus = func() {
-		s.focusMgr.SetFocus(s)
+		state.SetFocus(s)
 	}
 
-	return focused, setFocus
+	return state.IsFocused(s), setFocus
 }
 
 type FocusChildFunc func(id string)
@@ -36,7 +42,8 @@ type FocusChildFunc func(id string)
 func FocusChild(s *Scope) FocusChildFunc {
 	return func(id string) {
 		if child, ok := s.children[id]; ok {
-			s.focusMgr.SetFocus(child)
+			state := useFocus(s)
+			state.SetFocus(child)
 		}
 	}
 }

@@ -20,7 +20,9 @@ func OnKey(s *Scope, fn KeyHandler) {
 }
 
 func DispatchKey(s *Scope, e *KeyEvent) {
-	for cursor := s.focusMgr.target; cursor != nil; cursor = cursor.parent {
+	state := useFocus(s)
+
+	for cursor := state.target; cursor != nil; cursor = cursor.parent {
 		if cursor.keyHandlers == nil {
 			continue
 		}

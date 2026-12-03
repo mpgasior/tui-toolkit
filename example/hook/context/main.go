@@ -76,12 +76,12 @@ type theme struct {
 	Bg gfx.Color
 }
 
-var themeKey hook.Key[theme]
+var themeKey = hook.CreateContext[theme](theme{})
 
 func app() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
 		tm, setTheme := hook.State(s, theme{Fg: gfx.Red, Bg: gfx.Green})
-		hook.Provide(s, themeKey, tm)
+		hook.ProvideContext(s, themeKey, tm)
 
 		hook.OnKey(s, func(key *hook.KeyEvent) {
 			switch key.Code {
@@ -104,14 +104,9 @@ func app() hook.Component {
 
 func tile() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		theme, ok := hook.Resolve(s, themeKey)
+		theme := hook.UseContext(s, themeKey)
 
 		return func(sf *draw.Surface) {
-			if !ok {
-				draw.String(sf, "theme not found!")
-				return
-			}
-
 			style := gfx.StyleDefault.
 				SetFgColor(theme.Fg).
 				SetBgColor(theme.Bg)

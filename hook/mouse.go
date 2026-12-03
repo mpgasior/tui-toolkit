@@ -40,7 +40,8 @@ func DispatchMouse(s *Scope, e *MouseEvent) {
 		}
 	}
 
-	s.hoverMgr.SetHover(cursor)
+	state := useHover(s)
+	state.SetHover(cursor)
 
 	for ; cursor != nil; cursor = cursor.parent {
 		if cursor.mouseHandlers == nil {

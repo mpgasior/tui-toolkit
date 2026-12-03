@@ -6,8 +6,7 @@ func Root(schedule ScheduleFunc) *Scope {
 	s := NewScope(nil)
 
 	s.schedule = schedule
-	s.focusMgr = &focusManager{target: s}
-	s.hoverMgr = &hoverManager{}
+	ProvideContext(s, focusContext, &focusState{target: s})
 
 	return s
 }

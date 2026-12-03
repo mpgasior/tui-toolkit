@@ -1,19 +1,19 @@
 package hook
 
-type hoverManager struct {
+type hoverState struct {
 	target *Scope
 }
 
-func (fm *hoverManager) SetHover(s *Scope) {
-	fm.target = s
+func (hs *hoverState) SetHover(s *Scope) {
+	hs.target = s
 }
 
-func (fm *hoverManager) IsHovered(s *Scope) bool {
-	return fm.target == s
+func (hs *hoverState) IsHovered(s *Scope) bool {
+	return hs.target == s
 }
 
-func (fm *hoverManager) IsInChain(s *Scope) bool {
-	for cursor := fm.target; cursor != nil; cursor = cursor.parent {
+func (hs *hoverState) IsInChain(s *Scope) bool {
+	for cursor := hs.target; cursor != nil; cursor = cursor.parent {
 		if cursor == s {
 			return true
 		}
@@ -22,12 +22,18 @@ func (fm *hoverManager) IsInChain(s *Scope) bool {
 	return false
 }
 
+var hoverContext = CreateContext(&hoverState{})
+
+func useHover(s *Scope) *hoverState {
+	return UseContext(s, hoverContext)
+}
+
 func Hover(s *Scope) bool {
-	hover := s.hoverMgr.IsHovered(s)
-	return hover
+	state := useHover(s)
+	return state.IsHovered(s)
 }
 
 func HoverChain(s *Scope) bool {
-	hover := s.hoverMgr.IsInChain(s)
-	return hover
+	state := useHover(s)
+	return state.IsInChain(s)
 }

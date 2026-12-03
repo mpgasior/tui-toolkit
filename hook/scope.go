@@ -16,15 +16,11 @@ type Scope struct {
 
 	bounds geom.Rect
 
-	focusMgr *focusManager
-	hoverMgr *hoverManager
-
 	keyHandlers   []KeyHandler
 	mouseHandlers []MouseHandler
 
-	providerRefs ProviderRefs
-	stateRefs    *stateRefs
-	effectRefs   *effectRefs
+	refs        refs
+	contextRefs contextRefs
 
 	context context.Context
 	cancel  context.CancelFunc
@@ -39,17 +35,14 @@ func NewScope(parent *Scope) *Scope {
 		parent:   parent,
 		children: make(map[string]*Scope),
 
-		providerRefs: ProviderRefs{},
-		stateRefs:    &stateRefs{},
-		effectRefs:   &effectRefs{},
+		contextRefs: contextRefs{},
+		refs:        refs{},
 
 		context: ctx,
 		cancel:  cancel,
 	}
 
 	if parent != nil {
-		s.focusMgr = parent.focusMgr
-		s.hoverMgr = parent.hoverMgr
 		s.schedule = parent.schedule
 	}
 
@@ -62,7 +55,6 @@ func (s *Scope) Render(comp Component) RenderFunc {
 	s.renderEnd()
 
 	return func(sf *draw.Surface) {
-
 		x, y := sf.Offset()
 		s.bounds = geom.Rect{
 			X: x, Y: y,
@@ -74,8 +66,7 @@ func (s *Scope) Render(comp Component) RenderFunc {
 }
 
 func (s *Scope) renderBegin() {
-	s.stateRefs.Reset()
-	s.effectRefs.Reset()
+	s.refs.Reset()
 	s.mounted = s.mounted[:0]
 	s.keyHandlers = s.keyHandlers[:0]
 	s.mouseHandlers = s.mouseHandlers[:0]
@@ -108,20 +99,18 @@ func (s *Scope) Unmount() {
 	s.wg.Wait()
 
 	s.keyHandlers = nil
-	s.stateRefs = nil
-	s.effectRefs = nil
 
 	for _, scope := range s.children {
 		scope.Unmount()
 	}
 	s.children = nil
 
-	if s.focusMgr.IsFocused(s) {
-		s.focusMgr.SetFocus(s.parent)
+	if state := useFocus(s); state.IsFocused(s) {
+		state.SetFocus(s.parent)
 	}
 
-	if s.hoverMgr.IsHovered(s) {
-		s.hoverMgr.SetHover(s.parent)
+	if state := useHover(s); state.IsHovered(s) {
+		state.SetHover(s.parent)
 	}
 
 	s.parent = nil
