@@ -41,7 +41,7 @@ func run() error {
 	lineH(0, '-', gfx.StyleDefault.SetFgColor(gfx.Red))
 	lineH(height-1, '-', gfx.StyleDefault.SetFgColor(gfx.Green))
 
-	if _, err := gfx.WriteBufferDiff(term, nil, buf); err != nil {
+	if _, err := gfx.WriteBufferDiff(term, nil, nil, buf); err != nil {
 		return err
 	}
 	gfx.WriteReset(term)

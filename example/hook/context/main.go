@@ -1,17 +1,14 @@
 package main
 
 import (
-	"bufio"
-	"context"
 	"log"
 	"os"
 
 	"github.com/mpgasior/tui-toolkit/ansi"
 	"github.com/mpgasior/tui-toolkit/draw"
-	"github.com/mpgasior/tui-toolkit/event"
 	"github.com/mpgasior/tui-toolkit/gfx"
 	"github.com/mpgasior/tui-toolkit/hook"
-	"github.com/mpgasior/tui-toolkit/seq"
+	"github.com/mpgasior/tui-toolkit/loop"
 	"github.com/mpgasior/tui-toolkit/termio"
 )
 
@@ -28,47 +25,7 @@ func run() (err error) {
 	}
 	defer term.Close()
 
-	w, h, err := term.GetSize()
-	if err != nil {
-		return err
-	}
-
-	screen := gfx.NewScreen(w, h, nil)
-	escReader := seq.NewEscReader(context.TODO(), term.ReadContext)
-	scanner := bufio.NewScanner(escReader)
-	scanner.Split(seq.Scan)
-	keyDecoder := event.NewKeyDecoder()
-
-	root := hook.Root(func() {})
-	defer root.Unmount()
-
-	for {
-		sf := draw.NewSurface(screen.Back)
-		render := root.Render(app())
-		render(sf)
-
-		screen.Swap()
-		if _, err := screen.WriteTo(term); err != nil {
-			return err
-		}
-
-		if scanner.Scan() {
-			token := scanner.Bytes()
-			if key, ok := keyDecoder.Decode(token); ok {
-				if key.Code == ansi.KeyCtrlC {
-					return nil
-				}
-				event := &hook.KeyEvent{
-					Key: key,
-				}
-				hook.DispatchKey(root, event)
-			}
-		}
-
-		if err := scanner.Err(); err != nil {
-			return err
-		}
-	}
+	return loop.Run(term, app())
 }
 
 type theme struct {

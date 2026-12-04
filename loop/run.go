@@ -13,6 +13,8 @@ func Run(term termio.Session, comp hook.Component) error {
 	keys := make(chan event.Key)
 	mouse := make(chan event.Mouse)
 	paste := make(chan event.Paste)
+	var buf []byte
+
 	rerender := make(chan any, 1)
 	schedule := func() {
 		select {
@@ -37,7 +39,7 @@ func Run(term termio.Session, comp hook.Component) error {
 		render := root.Render(comp)
 		render(sf)
 
-		if _, err := gfx.WriteBufferDiff(term, front, back); err != nil {
+		if _, err := gfx.WriteBufferDiff(term, buf, front, back); err != nil {
 			return err
 		}
 

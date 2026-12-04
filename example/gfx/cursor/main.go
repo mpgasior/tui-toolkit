@@ -45,7 +45,7 @@ func run() error {
 			cs := gfx.CursorStyleDefault.SetShape(s).SetBlink(b).SetColor(gfx.RGB(0xFF000F))
 			buf.SetCursor(0, 0, cs)
 
-			if _, err := gfx.WriteBufferDiff(term, nil, buf); err != nil {
+			if _, err := gfx.WriteBufferDiff(term, nil, nil, buf); err != nil {
 				return err
 			}
 			if _, err := term.ReadContext(ctx, p[:]); err != nil {

@@ -61,7 +61,7 @@ func run() error {
 	}
 
 	fill(right, ' ', gfx.StyleDefault.SetBgColor(gfx.Green))
-	if _, err = gfx.WriteBufferDiff(term, nil, buf); err != nil {
+	if _, err = gfx.WriteBufferDiff(term, nil, nil, buf); err != nil {
 		return err
 	}
 

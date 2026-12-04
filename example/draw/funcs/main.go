@@ -44,7 +44,7 @@ func run() error {
 	writer := draw.NewTextWriter(sf, draw.WithTextWriterStyle(cyan))
 	fmt.Fprintf(writer, "%s -> %s", "hello", "world!")
 
-	if _, err := gfx.WriteBufferDiff(term, nil, buf); err != nil {
+	if _, err := gfx.WriteBufferDiff(term, nil, nil, buf); err != nil {
 		return err
 	}
 

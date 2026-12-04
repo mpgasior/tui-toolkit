@@ -1,20 +1,16 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"fmt"
 	"log"
 	"os"
-	"sync"
 	"time"
 
 	"github.com/mpgasior/tui-toolkit/ansi"
 	"github.com/mpgasior/tui-toolkit/draw"
-	"github.com/mpgasior/tui-toolkit/event"
-	"github.com/mpgasior/tui-toolkit/gfx"
 	"github.com/mpgasior/tui-toolkit/hook"
-	"github.com/mpgasior/tui-toolkit/seq"
+	"github.com/mpgasior/tui-toolkit/loop"
 	"github.com/mpgasior/tui-toolkit/termio"
 )
 
@@ -31,78 +27,7 @@ func run() (err error) {
 	}
 	defer term.Close()
 
-	w, h, err := term.GetSize()
-	if err != nil {
-		return err
-	}
-
-	screen := gfx.NewScreen(w, h, nil)
-	escReader := seq.NewEscReader(context.TODO(), term.ReadContext)
-	scanner := bufio.NewScanner(escReader)
-	scanner.Split(seq.Scan)
-	keyDecoder := event.NewKeyDecoder()
-
-	ctx, cancel := context.WithCancel(context.TODO())
-	defer cancel()
-	errChan := make(chan error)
-	keyChan := make(chan *hook.KeyEvent)
-
-	events := func() {
-		for ctx.Err() == nil {
-			if scanner.Scan() {
-				token := scanner.Bytes()
-				if key, ok := keyDecoder.Decode(token); ok {
-					if key.Code == ansi.KeyCtrlC {
-						cancel()
-						return
-					}
-					event := &hook.KeyEvent{
-						Key: key,
-					}
-					keyChan <- event
-				}
-			}
-
-			if err := scanner.Err(); err != nil {
-				errChan <- err
-				return
-			}
-		}
-	}
-
-	renderChan := make(chan any, 1)
-	root := hook.Root(func() {
-		select {
-		case renderChan <- true:
-		default:
-		}
-	})
-	defer root.Unmount()
-
-	var wg sync.WaitGroup
-	wg.Go(events)
-	defer wg.Wait()
-
-	for {
-		sf := draw.NewSurface(screen.Back)
-		render := root.Render(app)
-		render(sf)
-
-		screen.Swap()
-		if _, err := screen.WriteTo(term); err != nil {
-			return err
-		}
-
-		select {
-		case <-ctx.Done():
-			return nil
-		case err := <-errChan:
-			return err
-		case key := <-keyChan:
-			hook.DispatchKey(root, key)
-		case <-renderChan:
-		}
-	}
+	return loop.Run(term, app)
 }
 
 func app(s *hook.Scope) hook.RenderFunc {

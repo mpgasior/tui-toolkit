@@ -6,15 +6,12 @@ import (
 	"github.com/mpgasior/tui-toolkit/ansi"
 )
 
-func WriteStyleDiff(w io.Writer, prev, next Style) (int, error) {
-	var stackBuf [64]byte
-	buf := AppendStyleDiff(stackBuf[:], prev, next)
-
+func WriteStyleDiff(w io.Writer, buf []byte, prev, next Style) (int, error) {
+	buf = AppendStyleDiff(buf, prev, next)
 	return w.Write(buf)
 }
 
-func WriteBufferDiff(w io.Writer, prev, next *Buffer) (int, error) {
-	var buf []byte
+func WriteBufferDiff(w io.Writer, buf []byte, prev, next *Buffer) (int, error) {
 	buf = AppendBufferDiff(buf, prev, next)
 	return w.Write(buf)
 }
