@@ -1,6 +1,8 @@
 package loop
 
 import (
+	"time"
+
 	"github.com/mpgasior/tui-toolkit/ansi"
 	"github.com/mpgasior/tui-toolkit/draw"
 	"github.com/mpgasior/tui-toolkit/event"
@@ -13,7 +15,7 @@ func Run(term termio.Session, comp hook.Component) error {
 	keys, mouse, paste := make(chan event.Key), make(chan event.Mouse), make(chan event.Paste)
 	var buf []byte
 
-	notifyCh, notify, throttle := ThrottleRender()
+	notifyCh, notify, throttle := ThrottleRender(time.Second / 60)
 
 	root := hook.Root(notify)
 	defer root.Unmount()

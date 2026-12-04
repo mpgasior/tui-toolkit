@@ -7,7 +7,7 @@ import (
 	"github.com/mpgasior/tui-toolkit/hook"
 )
 
-func ThrottleRender() (<-chan any, hook.NotifyFunc, func(ctx context.Context)) {
+func ThrottleRender(fps time.Duration) (<-chan any, hook.NotifyFunc, func(ctx context.Context)) {
 	ch := make(chan any, 1)
 
 	notify := func() {
@@ -19,17 +19,22 @@ func ThrottleRender() (<-chan any, hook.NotifyFunc, func(ctx context.Context)) {
 
 	throttleCh := make(chan any, 1)
 	throttle := func(ctx context.Context) {
-		ticker := time.NewTicker(time.Second)
+		ticker := time.NewTicker(fps)
 		defer ticker.Stop()
 
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case <-ch:
+			case <-ticker.C:
 				select {
-				case throttleCh <- new(any):
-				default:
+				case <-ctx.Done():
+					return
+				case <-ch:
+					select {
+					case throttleCh <- new(any):
+					default:
+					}
 				}
 			}
 		}

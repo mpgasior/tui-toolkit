@@ -42,7 +42,7 @@ func clock(s *hook.Scope) hook.RenderFunc {
 				select {
 				case <-ctx.Done():
 					return
-				case <-time.After(time.Second):
+				case <-time.After(time.Millisecond * 100):
 					now.Set(time.Now())
 				}
 			}
