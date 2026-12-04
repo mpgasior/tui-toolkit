@@ -26,7 +26,7 @@ type Scope struct {
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
 
-	schedule func()
+	notify func()
 }
 
 func NewScope(parent *Scope) *Scope {
@@ -43,7 +43,7 @@ func NewScope(parent *Scope) *Scope {
 	}
 
 	if parent != nil {
-		s.schedule = parent.schedule
+		s.notify = parent.notify
 	}
 
 	return s

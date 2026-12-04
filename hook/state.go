@@ -14,7 +14,7 @@ func StateFn[T any](s *Scope, init func() T) *StateRef[T] {
 
 	return &StateRef[T]{
 		slot:   ref,
-		notify: s.schedule,
+		notify: s.notify,
 	}
 }
 

@@ -10,19 +10,12 @@ import (
 )
 
 func Run(term termio.Session, comp hook.Component) error {
-	keys := make(chan event.Key)
-	mouse := make(chan event.Mouse)
-	paste := make(chan event.Paste)
+	keys, mouse, paste := make(chan event.Key), make(chan event.Mouse), make(chan event.Paste)
 	var buf []byte
 
-	rerender := make(chan any, 1)
-	schedule := func() {
-		select {
-		case rerender <- true:
-		}
-	}
+	notifyCh, notify, throttle := ThrottleRender()
 
-	root := hook.Root(schedule)
+	root := hook.Root(notify)
 	defer root.Unmount()
 
 	w, h, err := term.GetSize()
@@ -33,6 +26,7 @@ func Run(term termio.Session, comp hook.Component) error {
 	front, back := gfx.NewBuffer(w, h), gfx.NewBuffer(w, h)
 
 	hook.Go(root, ReadEvents(term.ReadContext, keys, mouse, paste))
+	hook.Go(root, throttle)
 
 	for {
 		sf := draw.NewSurface(back)
@@ -46,7 +40,7 @@ func Run(term termio.Session, comp hook.Component) error {
 		back, front = front, back
 
 		select {
-		case <-rerender:
+		case <-notifyCh:
 		case ke := <-keys:
 			e := &hook.KeyEvent{Key: ke}
 			hook.DispatchKey(root, e)

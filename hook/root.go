@@ -1,11 +1,11 @@
 package hook
 
-type ScheduleFunc func()
+type NotifyFunc func()
 
-func Root(schedule ScheduleFunc) *Scope {
+func Root(fn NotifyFunc) *Scope {
 	s := NewScope(nil)
 
-	s.schedule = schedule
+	s.notify = fn
 	ProvideContext(s, focusContext, &focusState{target: s})
 
 	return s
