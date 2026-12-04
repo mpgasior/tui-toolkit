@@ -13,6 +13,10 @@ func (ke *KeyEvent) StopPropagation() {
 	ke.stopped = true
 }
 
+func (ke *KeyEvent) Stopped() bool {
+	return ke.stopped
+}
+
 type KeyHandler = func(e *KeyEvent)
 
 func OnKey(s *Scope, fn KeyHandler) {

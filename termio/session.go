@@ -15,6 +15,7 @@ type Session interface {
 	ReadContext(ctx context.Context, p []byte) (n int, err error)
 	Write(p []byte) (n int, err error)
 	GetSize() (w, h int, err error)
+	Suspend(fn func()) error
 	Close() error
 }
 

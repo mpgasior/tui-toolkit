@@ -80,13 +80,13 @@ var themeKey = hook.CreateContext[theme](theme{})
 
 func app() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		tm, setTheme := hook.State(s, theme{Fg: gfx.Red, Bg: gfx.Green})
-		hook.ProvideContext(s, themeKey, tm)
+		t := hook.State(s, theme{Fg: gfx.Red, Bg: gfx.Green})
+		hook.ProvideContext(s, themeKey, t.Get())
 
 		hook.OnKey(s, func(key *hook.KeyEvent) {
 			switch key.Code {
 			case ansi.KeyT:
-				setTheme(func(prev theme) theme {
+				t.Update(func(prev theme) theme {
 					return theme{
 						Fg: prev.Bg,
 						Bg: prev.Fg,

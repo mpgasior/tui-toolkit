@@ -12,8 +12,12 @@ type MouseEvent struct {
 	stopped bool
 }
 
-func (ke *MouseEvent) StopPropagation() {
-	ke.stopped = true
+func (me *MouseEvent) StopPropagation() {
+	me.stopped = true
+}
+
+func (me *MouseEvent) Stopped() bool {
+	return me.stopped
 }
 
 func OnMouse(s *Scope, fn MouseHandler) {
