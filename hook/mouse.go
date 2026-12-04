@@ -25,30 +25,30 @@ func DispatchMouse(s *Scope, e *MouseEvent) {
 		return r.W > 0 && r.H > 0 && r.Contains(e.X-1, e.Y-1)
 	}
 
-	cursor := s
-	for hitTest(cursor.bounds) {
-		prev := cursor
-		for _, child := range cursor.children {
+	cur := s
+	for hitTest(cur.bounds) {
+		prev := cur
+		for _, child := range cur.children {
 			if hitTest(child.bounds) {
-				cursor = child
+				cur = child
 				break
 			}
 		}
 
-		if prev == cursor {
+		if prev == cur {
 			break
 		}
 	}
 
 	state := useHover(s)
-	state.SetHover(cursor)
+	state.SetHover(cur)
 
-	for ; cursor != nil; cursor = cursor.parent {
-		if cursor.mouseHandlers == nil {
+	for ; cur != nil; cur = cur.parent {
+		if cur.mouseHandlers == nil {
 			continue
 		}
 
-		for _, handler := range cursor.mouseHandlers {
+		for _, handler := range cur.mouseHandlers {
 			handler(e)
 			if e.stopped {
 				return

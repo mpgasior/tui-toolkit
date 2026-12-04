@@ -22,12 +22,12 @@ func OnKey(s *Scope, fn KeyHandler) {
 func DispatchKey(s *Scope, e *KeyEvent) {
 	state := useFocus(s)
 
-	for cursor := state.target; cursor != nil; cursor = cursor.parent {
-		if cursor.keyHandlers == nil {
+	for cur := state.target; cur != nil; cur = cur.parent {
+		if cur.keyHandlers == nil {
 			continue
 		}
 
-		for _, handler := range cursor.keyHandlers {
+		for _, handler := range cur.keyHandlers {
 			handler(e)
 			if e.stopped {
 				return

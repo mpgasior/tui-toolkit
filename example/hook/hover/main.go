@@ -86,9 +86,9 @@ func run() (err error) {
 
 func app() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		xy, setXY := hook.State(s, &hook.MouseEvent{})
+		xy := hook.State(s, &hook.MouseEvent{})
 		hook.OnMouse(s, func(e *hook.MouseEvent) {
-			hook.SetState(setXY, e)
+			xy.Set(e)
 		})
 		hover := hook.HoverChain(s)
 

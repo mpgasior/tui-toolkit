@@ -34,15 +34,17 @@ func Effect(s *Scope, fn EffectFunc, deps ...any) {
 		return &effectRef{}
 	})
 
-	if ref.started && !ref.DepChanged(deps) {
+	effectRef := ref.Current
+
+	if effectRef.started && !effectRef.DepChanged(deps) {
 		return
 	}
 
-	if ref.cleanup != nil {
-		ref.cleanup()
+	if effectRef.cleanup != nil {
+		effectRef.cleanup()
 	}
 
-	ref.cleanup = fn()
-	ref.deps = deps
-	ref.started = true
+	effectRef.cleanup = fn()
+	effectRef.deps = deps
+	effectRef.started = true
 }

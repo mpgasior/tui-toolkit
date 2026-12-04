@@ -25,20 +25,20 @@ func main() {
 func run() (err error) {
 	counter := func(title string) hook.Component {
 		return func(s *hook.Scope) hook.RenderFunc {
-			state, setState := hook.State(s, 42)
+			state := hook.State(s, 42)
 
-			incr := func(delta int) hook.SetStateFunc[int] {
-				return func(i int) int { return i + delta }
+			incr := func(delta int) {
+				state.Update(func(prev int) int { return prev + delta })
 			}
 
 			hook.OnKey(s, func(e *hook.KeyEvent) {
 				switch e.Code {
 				case ansi.KeyUp:
-					setState(incr(1))
 					e.StopPropagation()
+					incr(1)
 				case ansi.KeyDown:
-					setState(incr(-1))
 					e.StopPropagation()
+					incr(-1)
 				}
 			})
 
@@ -56,7 +56,7 @@ func run() (err error) {
 				draw.String(sf.Inset(0, 0, 0, 2), title, draw.WithTextWriterStyle(boxOptions.Style))
 
 				w := draw.NewTextWriter(sf.Inset(1, 1, 1, 1))
-				fmt.Fprintf(w, "counter = %d", state)
+				fmt.Fprintf(w, "counter = %d", state.Get())
 			}
 		}
 	}

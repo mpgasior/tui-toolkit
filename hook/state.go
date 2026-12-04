@@ -1,39 +1,33 @@
 package hook
 
-import (
-	"sync"
-)
-
-type stateRef struct {
-	mu  sync.Mutex
-	val any
+type StateRef[T any] struct {
+	slot   *SyncRefSlot[T]
+	notify func()
 }
 
-type SetStateFunc[T any] func(T) T
-
-func SetState[T any](fn func(SetStateFunc[T]), val T) {
-	fn(func(T) T {
-		return val
-	})
-}
-
-func State[T any](s *Scope, init T) (state T, setState func(SetStateFunc[T])) {
+func State[T any](s *Scope, init T) *StateRef[T] {
 	return StateFn(s, func() T { return init })
 }
 
-func StateFn[T any](s *Scope, init func() T) (state T, setState func(SetStateFunc[T])) {
-	ref := RefFn(s, func() *stateRef {
-		val := init()
-		return &stateRef{val: val}
-	})
+func StateFn[T any](s *Scope, init func() T) *StateRef[T] {
+	ref := SyncRefFn(s, init)
 
-	set := func(fn SetStateFunc[T]) {
-		ref.mu.Lock()
-		defer ref.mu.Unlock()
-
-		ref.val = fn(ref.val.(T))
-		s.schedule()
+	return &StateRef[T]{
+		slot:   ref,
+		notify: s.schedule,
 	}
+}
 
-	return ref.val.(T), set
+func (sr *StateRef[T]) Get() T {
+	return sr.slot.Load()
+}
+
+func (sr *StateRef[T]) Set(val T) {
+	sr.slot.Store(val)
+	sr.notify()
+}
+
+func (sr *StateRef[T]) Update(fn func(prev T) T) {
+	sr.slot.Update(fn)
+	sr.notify()
 }

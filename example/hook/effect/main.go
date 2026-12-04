@@ -106,17 +106,17 @@ func run() (err error) {
 }
 
 func app(s *hook.Scope) hook.RenderFunc {
-	down, setDown := hook.State(s, false)
+	down := hook.State(s, false)
 
-	counter := s.Mount("counter", counter(down, 100))
+	counter := s.Mount("counter", counter(down.Get(), 100))
 	clock := s.Mount("timer", clock)
 
 	hook.OnKey(s, func(e *hook.KeyEvent) {
 		switch e.Code {
 		case ansi.KeyUp:
-			hook.SetState(setDown, false)
+			down.Set(false)
 		case ansi.KeyDown:
-			hook.SetState(setDown, true)
+			down.Set(true)
 		}
 	})
 
@@ -131,7 +131,7 @@ func app(s *hook.Scope) hook.RenderFunc {
 
 func counter(down bool, init int) hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		count, setCount := hook.State(s, init)
+		count := hook.State(s, init)
 
 		hook.Effect(s, func() hook.EffectCleanup {
 			return hook.Go(s, func(ctx context.Context) {
@@ -142,7 +142,7 @@ func counter(down bool, init int) hook.Component {
 					case <-ctx.Done():
 						return
 					case <-timer.C:
-						setCount(func(prev int) int {
+						count.Update(func(prev int) int {
 							delta := 1
 							if down {
 								delta = -1
@@ -157,13 +157,13 @@ func counter(down bool, init int) hook.Component {
 
 		return func(sf *draw.Surface) {
 			w := draw.NewTextWriter(sf)
-			fmt.Fprintf(w, "%d", count)
+			fmt.Fprintf(w, "%d", count.Get())
 		}
 	}
 }
 
 func clock(s *hook.Scope) hook.RenderFunc {
-	now, setNow := hook.StateFn(s, time.Now)
+	now := hook.StateFn(s, time.Now)
 	hook.Effect(s, func() hook.EffectCleanup {
 		return hook.Go(s, func(ctx context.Context) {
 			timer := time.NewTicker(time.Second)
@@ -171,7 +171,7 @@ func clock(s *hook.Scope) hook.RenderFunc {
 			for {
 				select {
 				case <-timer.C:
-					setNow(func(_ time.Time) time.Time { return time.Now() })
+					now.Set(time.Now())
 				case <-ctx.Done():
 					return
 				}
@@ -181,6 +181,6 @@ func clock(s *hook.Scope) hook.RenderFunc {
 
 	return func(sf *draw.Surface) {
 		w := draw.NewTextWriter(sf)
-		fmt.Fprintf(w, "%v", now)
+		fmt.Fprintf(w, "%v", now.Get())
 	}
 }
