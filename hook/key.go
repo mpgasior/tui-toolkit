@@ -27,10 +27,6 @@ func DispatchKey(s *Scope, e *KeyEvent) {
 	state := useFocus(s)
 
 	for cur := state.target; cur != nil; cur = cur.parent {
-		if cur.keyHandlers == nil {
-			continue
-		}
-
 		for _, handler := range cur.keyHandlers {
 			handler(e)
 			if e.stopped {

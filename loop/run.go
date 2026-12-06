@@ -13,22 +13,24 @@ import (
 
 func Run(term termio.Session, comp hook.Component) error {
 	keys, mouse, paste := make(chan event.Key), make(chan event.Mouse), make(chan event.Paste)
-	var buf []byte
-
+	reader := ReadEvents(term.ReadContext, keys, mouse, paste)
 	notifyCh, notify, throttle := ThrottleRender(time.Second / 60)
 
 	root := hook.Root(notify)
 	defer root.Unmount()
+
+	cancel, wait := hook.GoWait(root, throttle, reader)
+	defer func() { cancel(); wait() }()
+
+	suspend := ProvideSuspend(root, term)
 
 	w, h, err := term.GetSize()
 	if err != nil {
 		return err
 	}
 
+	var buf []byte
 	front, back := gfx.NewBuffer(w, h), gfx.NewBuffer(w, h)
-
-	hook.Go(root, ReadEvents(term.ReadContext, keys, mouse, paste))
-	hook.Go(root, throttle)
 
 	for {
 		sf := draw.NewSurface(back)
@@ -42,15 +44,29 @@ func Run(term termio.Session, comp hook.Component) error {
 		back, front = front, back
 
 		select {
+		case fn := <-suspend:
+			cancel()
+			wait()
+
+			if err := term.Suspend(fn); err != nil {
+				return err
+			}
+
+			cancel, wait = hook.GoWait(root, throttle, reader)
+			if _, err := gfx.WriteBufferDiff(term, buf, nil, back); err != nil {
+				return err
+			}
 		case <-notifyCh:
-		case ke := <-keys:
-			e := &hook.KeyEvent{Key: ke}
+		case k := <-keys:
+			e := &hook.KeyEvent{Key: k}
 			hook.DispatchKey(root, e)
-			if ke.Code == ansi.KeyCtrlC && !e.Stopped() {
+			if k.Code == ansi.KeyCtrlC && !e.Stopped() {
 				return nil
 			}
-		case me := <-mouse:
-			hook.DispatchMouse(root, &hook.MouseEvent{Mouse: me})
+		case m := <-mouse:
+			hook.DispatchMouse(root, &hook.MouseEvent{Mouse: m})
+		case <-paste:
+
 		}
 	}
 }
