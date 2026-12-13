@@ -49,5 +49,9 @@ func ReadEvents(
 				}
 			}
 		}
+
+		if err := scanner.Err(); err != nil {
+			//TODO
+		}
 	}
 }

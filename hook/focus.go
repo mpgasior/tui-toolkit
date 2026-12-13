@@ -22,7 +22,7 @@ func (fs *focusState) IsInChain(s *Scope) bool {
 	return false
 }
 
-var focusContext = CreateContext[*focusState](&focusState{})
+var focusContext = CreateContext(&focusState{})
 
 func useFocus(s *Scope) *focusState {
 	return UseContext(s, focusContext)

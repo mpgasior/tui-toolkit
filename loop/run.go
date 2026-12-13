@@ -12,7 +12,10 @@ import (
 )
 
 func Run(term termio.Session, comp hook.Component) error {
-	keys, mouse, paste := make(chan event.Key), make(chan event.Mouse), make(chan event.Paste)
+	keys := make(chan event.Key)
+	mouse := make(chan event.Mouse)
+	paste := make(chan event.Paste)
+
 	reader := ReadEvents(term.ReadContext, keys, mouse, paste)
 	notifyCh, notify, throttle := ThrottleRender(time.Second / 60)
 
@@ -66,7 +69,15 @@ func Run(term termio.Session, comp hook.Component) error {
 		case m := <-mouse:
 			hook.DispatchMouse(root, &hook.MouseEvent{Mouse: m})
 		case <-paste:
-
+		case <-term.OnResize():
+			w, h, err = term.GetSize()
+			if err != nil {
+				return err
+			}
+			front, back = gfx.NewBuffer(w, h), gfx.NewBuffer(w, h)
+			if _, err := gfx.WriteBufferDiff(term, buf, nil, back); err != nil {
+				return err
+			}
 		}
 	}
 }

@@ -15,6 +15,7 @@ type Session interface {
 	ReadContext(ctx context.Context, p []byte) (n int, err error)
 	Write(p []byte) (n int, err error)
 	GetSize() (w, h int, err error)
+	OnResize() <-chan any
 	Suspend(fn func()) error
 	Close() error
 }
@@ -45,10 +46,24 @@ type session struct {
 
 	reader Reader
 	writer io.WriteCloser
+	resize chan any
 }
 
 func (s *session) enter() error {
 	builder := scope.NewBuilder(s,
+		newResizeStep(),
+		scope.Step[*session]{
+			Apply: func(s *session) error {
+				ch := make(chan any, 1)
+				s.resize = ch
+				return nil
+			},
+			Restore: func(s *session) error {
+				close(s.resize)
+				s.resize = nil
+				return nil
+			},
+		},
 		scope.Step[*session]{
 			Apply: func(s *session) error {
 				fd := int(s.in.Fd())
@@ -140,4 +155,8 @@ func (s *session) Write(p []byte) (n int, err error) {
 func (s *session) GetSize() (w, h int, err error) {
 	fd := int(s.out.Fd())
 	return term.GetSize(fd)
+}
+
+func (s *session) OnResize() <-chan any {
+	return s.resize
 }

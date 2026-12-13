@@ -7,7 +7,7 @@ type SuspendState struct {
 	Enter   func(func())
 }
 
-var SuspendContext = CreateContext[SuspendState](SuspendState{
+var SuspendContext = CreateContext(SuspendState{
 	In: os.Stdin, Out: os.Stdout,
 	Enter: func(f func()) {},
 })

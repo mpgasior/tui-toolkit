@@ -21,7 +21,9 @@ func main() {
 }
 
 func run() (err error) {
-	term, err := termio.OpenSession(os.Stdin, os.Stdout, termio.WithAltScreen)
+	term, err := termio.OpenSession(os.Stdin, os.Stdout,
+		termio.WithAltScreen,
+	)
 	if err != nil {
 		return err
 	}
