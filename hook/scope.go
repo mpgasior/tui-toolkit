@@ -2,11 +2,10 @@ package hook
 
 import (
 	"context"
+	"iter"
+	"maps"
 	"slices"
 	"sync"
-
-	"github.com/mpgasior/tui-toolkit/draw"
-	"github.com/mpgasior/tui-toolkit/geom"
 )
 
 type Scope struct {
@@ -14,10 +13,10 @@ type Scope struct {
 	children map[string]*Scope
 	mounted  []string
 
-	bounds geom.Rect
-
-	keyHandlers   []KeyHandler
-	mouseHandlers []MouseHandler
+	beforeRender []func()
+	afterRender  []func()
+	onDraw       []RenderMiddleware
+	onUnmount    []func()
 
 	refs        refs
 	contextRefs contextRefs
@@ -49,36 +48,69 @@ func NewScope(parent *Scope) *Scope {
 	return s
 }
 
-func (s *Scope) Render(comp Component) RenderFunc {
-	s.renderBegin()
-	render := comp(s)
-	s.renderEnd()
+func (s *Scope) Parent() *Scope {
+	return s.parent
+}
 
-	return func(sf *draw.Surface) {
-		x, y := sf.Offset()
-		s.bounds = geom.Rect{
-			X: x, Y: y,
-			W: sf.Width, H: sf.Height,
-		}
+func (s *Scope) Child(id string) (*Scope, bool) {
+	cs, ok := s.children[id]
+	return cs, ok
+}
 
-		render(sf)
+func (s *Scope) Children() iter.Seq2[string, *Scope] {
+	return maps.All(s.children)
+}
+
+func (s *Scope) SetNotify(fn func()) {
+	s.notify = fn
+
+	for _, scope := range s.children {
+		scope.SetNotify(fn)
 	}
 }
 
-func (s *Scope) renderBegin() {
-	s.refs.Reset()
-	s.mounted = s.mounted[:0]
-	s.keyHandlers = s.keyHandlers[:0]
-	s.mouseHandlers = s.mouseHandlers[:0]
+func (s *Scope) OnBeforeRender(fn func()) {
+	s.beforeRender = append(s.beforeRender, fn)
 }
 
-func (s *Scope) renderEnd() {
-	for k, v := range s.children {
+func (s *Scope) OnAfterRender(fn func()) {
+	s.afterRender = append(s.afterRender, fn)
+}
+
+func (s *Scope) OnDraw(mw RenderMiddleware) {
+	s.onDraw = append(s.onDraw, mw)
+}
+
+func (s *Scope) OnUnmount(fn func()) {
+	s.onUnmount = append(s.onUnmount, fn)
+}
+
+func (s *Scope) Render(comp Component) RenderFunc {
+	s.refs.Reset()
+	s.mounted = s.mounted[:0]
+
+	for _, fn := range s.beforeRender {
+		fn()
+	}
+
+	render := comp(s)
+
+	for _, fn := range s.afterRender {
+		fn()
+	}
+
+	for k, scope := range s.children {
 		if !slices.Contains(s.mounted, k) {
-			v.Unmount()
+			scope.Unmount()
 			delete(s.children, k)
 		}
 	}
+
+	for _, next := range slices.Backward(s.onDraw) {
+		render = next(s, render)
+	}
+
+	return render
 }
 
 func (s *Scope) Mount(id string, comp Component) RenderFunc {
@@ -98,19 +130,13 @@ func (s *Scope) Unmount() {
 	s.cancel()
 	s.wg.Wait()
 
-	s.keyHandlers = nil
-
 	for _, scope := range s.children {
 		scope.Unmount()
 	}
 	s.children = nil
 
-	if state := useFocus(s); state.IsFocused(s) {
-		state.SetFocus(s.parent)
-	}
-
-	if state := useHover(s); state.IsHovered(s) {
-		state.SetHover(s.parent)
+	for _, fn := range s.onUnmount {
+		fn()
 	}
 
 	s.parent = nil

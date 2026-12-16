@@ -2,36 +2,36 @@ package hook
 
 import "sync"
 
-type SyncRefSlot[T any] struct {
+type SyncRef[T any] struct {
 	mu      sync.Mutex
 	current T
 }
 
-func SyncRef[T any](s *Scope, init T) *SyncRefSlot[T] {
-	return SyncRefFn(s, func() T { return init })
+func UseSyncRef[T any](s *Scope, init T) *SyncRef[T] {
+	return UseSyncRefFn(s, func() T { return init })
 }
 
-func SyncRefFn[T any](s *Scope, init func() T) *SyncRefSlot[T] {
-	slot := RefFn(s, func() *SyncRefSlot[T] {
-		return &SyncRefSlot[T]{current: init()}
+func UseSyncRefFn[T any](s *Scope, init func() T) *SyncRef[T] {
+	slot := UseRef(s, func() *SyncRef[T] {
+		return &SyncRef[T]{current: init()}
 	})
 
 	return slot.Current
 }
 
-func (s *SyncRefSlot[T]) Load() T {
+func (s *SyncRef[T]) Load() T {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.current
 }
 
-func (s *SyncRefSlot[T]) Store(v T) {
+func (s *SyncRef[T]) Store(v T) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.current = v
 }
 
-func (s *SyncRefSlot[T]) Swap(v T) T {
+func (s *SyncRef[T]) Swap(v T) T {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	prev := s.current
@@ -39,7 +39,7 @@ func (s *SyncRefSlot[T]) Swap(v T) T {
 	return prev
 }
 
-func (s *SyncRefSlot[T]) Update(fn func(cur T) T) T {
+func (s *SyncRef[T]) Update(fn func(cur T) T) T {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.current = fn(s.current)

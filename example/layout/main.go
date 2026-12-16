@@ -53,9 +53,9 @@ func app(s *hook.Scope) hook.RenderFunc {
 }
 
 func clock(s *hook.Scope) hook.RenderFunc {
-	now := hook.StateFn(s, time.Now)
+	now := hook.UseStateFn(s, time.Now)
 
-	hook.Effect(s, func() hook.EffectCleanup {
+	hook.UseEffect(s, func() hook.EffectCleanup {
 		cancel := hook.Go(s, func(ctx context.Context) {
 			for {
 				select {

@@ -31,7 +31,7 @@ func run() (err error) {
 }
 
 func app(s *hook.Scope) hook.RenderFunc {
-	down := hook.State(s, false)
+	down := hook.UseState(s, false)
 
 	counter := s.Mount("counter", counter(down.Get(), 100))
 	clock := s.Mount("timer", clock)
@@ -56,9 +56,9 @@ func app(s *hook.Scope) hook.RenderFunc {
 
 func counter(down bool, init int) hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		count := hook.State(s, init)
+		count := hook.UseState(s, init)
 
-		hook.Effect(s, func() hook.EffectCleanup {
+		hook.UseEffect(s, func() hook.EffectCleanup {
 			return hook.Go(s, func(ctx context.Context) {
 				timer := time.NewTicker(time.Second)
 				defer timer.Stop()
@@ -88,8 +88,8 @@ func counter(down bool, init int) hook.Component {
 }
 
 func clock(s *hook.Scope) hook.RenderFunc {
-	now := hook.StateFn(s, time.Now)
-	hook.Effect(s, func() hook.EffectCleanup {
+	now := hook.UseStateFn(s, time.Now)
+	hook.UseEffect(s, func() hook.EffectCleanup {
 		return hook.Go(s, func(ctx context.Context) {
 			timer := time.NewTicker(time.Second)
 			defer timer.Stop()

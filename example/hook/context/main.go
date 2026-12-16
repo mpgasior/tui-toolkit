@@ -37,7 +37,7 @@ var themeKey = hook.CreateContext[theme](theme{})
 
 func app() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		t := hook.State(s, theme{Fg: gfx.Red, Bg: gfx.Green})
+		t := hook.UseState(s, theme{Fg: gfx.Red, Bg: gfx.Green})
 		hook.ProvideContext(s, themeKey, t.Get())
 
 		hook.OnKey(s, func(key *hook.KeyEvent) {

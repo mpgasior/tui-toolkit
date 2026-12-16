@@ -21,18 +21,14 @@ func (s *refs) NextRef(init func() any) any {
 	return slot
 }
 
-type RefSlot[T any] struct {
+type Ref[T any] struct {
 	Current T
 }
 
-func Ref[T any](s *Scope, init T) *RefSlot[T] {
-	return RefFn(s, func() T { return init })
-}
-
-func RefFn[T any](s *Scope, init func() T) *RefSlot[T] {
+func UseRef[T any](s *Scope, init func() T) *Ref[T] {
 	ref := s.refs.NextRef(func() any {
-		return &RefSlot[T]{Current: init()}
+		return &Ref[T]{Current: init()}
 	})
 
-	return ref.(*RefSlot[T])
+	return ref.(*Ref[T])
 }

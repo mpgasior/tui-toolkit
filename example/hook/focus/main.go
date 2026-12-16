@@ -22,7 +22,7 @@ func main() {
 func run() (err error) {
 	counter := func(title string) hook.Component {
 		return func(s *hook.Scope) hook.RenderFunc {
-			state := hook.State(s, 42)
+			state := hook.UseState(s, 42)
 
 			incr := func(delta int) {
 				state.Update(func(prev int) int { return prev + delta })

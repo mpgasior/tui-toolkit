@@ -35,7 +35,7 @@ func run() (err error) {
 
 func app() hook.Component {
 	return func(s *hook.Scope) hook.RenderFunc {
-		xy := hook.State(s, &hook.MouseEvent{})
+		xy := hook.UseState(s, &hook.MouseEvent{})
 		hook.OnMouse(s, func(e *hook.MouseEvent) {
 			xy.Set(e)
 		})

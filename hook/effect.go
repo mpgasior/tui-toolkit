@@ -29,9 +29,15 @@ func (ref *effectRef) Cleanup() {
 type EffectCleanup = func()
 type EffectFunc func() EffectCleanup
 
-func Effect(s *Scope, fn EffectFunc, deps ...any) {
-	ref := RefFn(s, func() *effectRef {
-		return &effectRef{}
+func UseEffect(s *Scope, fn EffectFunc, deps ...any) {
+	ref := UseRef(s, func() *effectRef {
+		effectRef := &effectRef{}
+
+		s.OnUnmount(func() {
+			effectRef.Cleanup()
+		})
+
+		return effectRef
 	})
 
 	effectRef := ref.Current
@@ -40,9 +46,7 @@ func Effect(s *Scope, fn EffectFunc, deps ...any) {
 		return
 	}
 
-	if effectRef.cleanup != nil {
-		effectRef.cleanup()
-	}
+	effectRef.Cleanup()
 
 	effectRef.cleanup = fn()
 	effectRef.deps = deps
