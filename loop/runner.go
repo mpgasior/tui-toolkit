@@ -120,6 +120,7 @@ func (r *Runner) Run(term termio.Session, comp hook.Component) error {
 			case event.Mouse:
 				r.handleMouse(e)
 			case event.Paste:
+				r.handlePaste(e)
 			case error:
 				return e
 			}
@@ -153,5 +154,16 @@ func (r *Runner) handleMouse(e event.Mouse) {
 				hs.Update(target)
 			}
 		}
+	}
+}
+
+func (r *Runner) handlePaste(e event.Paste) {
+	if pd := input.UsePasteDispatcher(r.root); pd != nil {
+		pe := &input.PasteEvent{Paste: e}
+		target := r.root
+		if st := focus.UseContext(r.root); st != nil {
+			target = st.Target()
+		}
+		pd.Dispatch(target, pe)
 	}
 }

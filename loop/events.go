@@ -30,16 +30,16 @@ func Events() (<-chan any, func(fn seq.ReadContextFunc) func(ctx context.Context
 
 			for scanner.Scan() {
 				token := scanner.Bytes()
+				if p, ok := pasteDecoder.Decode(token); ok {
+					emit(ctx, p)
+					continue
+				}
 				if k, ok := keyDecoder.Decode(token); ok {
 					emit(ctx, k)
 					continue
 				}
 				if m, ok := mouseDecoder.Decode(token); ok {
 					emit(ctx, m)
-					continue
-				}
-				if p, ok := pasteDecoder.Decode(token); ok {
-					emit(ctx, p)
 					continue
 				}
 			}

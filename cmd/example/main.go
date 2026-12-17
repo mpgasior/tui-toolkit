@@ -59,6 +59,12 @@ func app() hook.Component {
 			}
 		})
 
+		pasted := hook.UseState(s, "")
+		input.OnPaste(s, func(e *input.PasteEvent) {
+			e.StopPropagation()
+			pasted.Set(string(e.Paste))
+		})
+
 		counter1 := s.Mount("counter1", counter("1"))
 		counter2 := s.Mount("counter2", counter("2"))
 		shutdown := s.Mount("shutdown", shutdown(30*time.Second))
@@ -66,11 +72,15 @@ func app() hook.Component {
 		return func(sf *draw.Surface) {
 			draw.Clear(sf)
 
-			top, bottom := layout.SplitH2(sf, layout.Flex(1), layout.Fixed(1))
+			top, middle, bottom := layout.SplitH3(sf, layout.Flex(1), layout.Flex(1), layout.Fixed(1))
 			left, right := layout.SplitV2(top, layout.Per(50), layout.Per(50))
 
 			counter1(left)
 			counter2(right)
+
+			draw.Box(middle, draw.DefaultBoxOptions)
+			draw.String(middle.Inset(0, 0, 0, 2), "Pasted")
+			draw.String(middle.Inset(1, 1, 1, 1), pasted.Get())
 
 			shutdown(bottom)
 		}
